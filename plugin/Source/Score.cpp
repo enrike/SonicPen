@@ -133,7 +133,7 @@ std::unique_ptr<ScoreData> buildScore (const Reading& G, const ReadSettings& s)
 {
     constexpr int A = ANA, V = ScoreData::V;
     const bool stc = s.mode == Mode::All, tb = s.mode == Mode::Down;
-    auto idx = [tb] (int t, int k) { return (size_t) (tb ? t * A + k : (A - 1 - k) * A + t); };
+    auto idx = [tb] (int t, int k) { return (size_t) (tb ? t * ANA + k : (ANA - 1 - k) * ANA + t); };
     const double lo = mtof (s.low), hi = lo * std::pow (2.0, s.oct);
     const bool hasScale = ! stepsOf (s).empty();
     std::vector<double> fs;
