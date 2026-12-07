@@ -199,8 +199,8 @@ int PanelContent::layout (int W, bool apply)
         if (! show) { hide (r->name); hide (r->value); hide (r->slider); return; }
         place (r->name, { ix, y, iw - 110, 15 });
         place (r->value, { ix + iw - 110, y, 110, 15 });
-        place (r->slider, { ix - 2, y + 14, iw + 4, 18 });
-        y += 34;
+        place (r->slider, { ix - 2, y + 13, iw + 4, 18 });
+        y += 32;
     };
     auto noteRow = [&] (Label& l)
     {
@@ -211,7 +211,7 @@ int PanelContent::layout (int W, bool apply)
     auto card = [&] (const String& title, std::function<void()> body)
     {
         const int top = y;
-        y += 27;   // title
+        y += 25;   // title
         body();
         y += 4;
         cs.push_back ({ title, { x0, top, cw, y - top } });
