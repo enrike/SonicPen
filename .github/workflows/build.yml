@@ -69,6 +69,7 @@ jobs:
           cmake "${args[@]}"
 
       - name: Build
+        shell: bash
         run: |
           if [ "${{ matrix.full }}" = true ]; then
             cmake --build build --config Release --parallel 4
