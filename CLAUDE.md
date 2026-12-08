@@ -11,8 +11,8 @@ Decisions taken in this app are in `docs/DECISIONS.md`.
   says so ("sube", "quiero probarlo", "push"…). Changes are batched so CI runs once per batch.
 - **Never push to `main`.** Work on a branch named after the change (`fix-…`, `sessions-…`).
 - When the user has tested a build and says to merge ("mergea"), Claude opens the PR and merges
-  it. Never merge without being told. Then update local `main`, check the `main` build passes on
-  the three platforms, and start the next branch from `main`.
+  it. Never merge without being told. Merging to `main` builds nothing: the full build runs only for a
+  release tag or when asked (see docs/DECISIONS.md, CI). Then update local `main` and start the next branch from `main`.
 - When a build the user should test finishes, give the **download links**: one per platform built
   (`https://github.com/enrike/SonicPen/actions/runs/<run>/artifacts/<id>`, from
   `gh api repos/enrike/SonicPen/actions/runs/<run>/artifacts`) plus the run page.

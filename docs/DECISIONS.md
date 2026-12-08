@@ -39,6 +39,8 @@ the [ixi JUCE guide](https://github.com/enrike/ixi-juce-guide).
 
 ## CI
 
-- Work branches and pull requests build only the **Linux Standalone** (no tests, VST3, LV2, pluginval or
-  other platforms): the owner tests the Linux Standalone, and the tests already run in the session.
-  `main`, `v*` tags and manual runs build everything on all three platforms, as before.
+- Work branches build only the **Linux Standalone** (no tests, VST3, LV2, pluginval or other platforms):
+  the owner tests the Linux Standalone, and the tests already run in the session.
+- Pushes to `main` and pull requests build **nothing**; merging is not a build.
+- The full build (all formats, three platforms, tests, pluginval) runs for a `v*` tag, which is the release
+  check, or when asked explicitly (manual "Run workflow").

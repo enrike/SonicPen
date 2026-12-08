@@ -1,25 +1,24 @@
 # SonicPen — builds Standalone + VST3 (AU on macOS, LV2 on Linux) on Linux, Windows and macOS (universal arm64 + x86_64),
-# runs the tests and pluginval, and packages. Work branches and pull requests build only the Linux Standalone
-# (full = false: no tests, VST3/LV2, pluginval or other platforms; the tests run in the session).
-# Pushing a v* tag creates a Release with the packages.
+# runs the tests and pluginval, and packages. It runs only when needed: a push to a work branch builds the
+# Linux Standalone only (no tests, VST3/LV2, pluginval or other platforms: the tests run in the session).
+# Pushes to main and pull requests build nothing. The full build (all formats, three platforms, tests,
+# pluginval) runs for a v* tag (the release) or when asked for explicitly ("Run workflow").
 # macOS signing and notarization: see docs/macos-signing.md (only done when the secrets exist).
 name: Build
 
 on:
   push:
-    branches: ['**']
+    branches-ignore: ['main']                      # merging to main does not build
     tags: ['v*']
     paths-ignore: ['docs/**', '**.md', 'web/**']   # docs-only pushes don't build (ignored for tags)
-  pull_request:
-    paths-ignore: ['docs/**', '**.md', 'web/**']
-  workflow_dispatch:
+  workflow_dispatch:                               # full build on request
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Work branches and pull requests build the Linux Standalone only (what the owner tests); main, tags and manual runs build everything on all three platforms.
+  # Work branches build the Linux Standalone only (what the owner tests); tags and manual runs build everything on all three platforms.
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -31,7 +30,7 @@ jobs:
           linux='{"name":"Linux","os":"ubuntu-22.04","generator":"Ninja","full":true}'   # glibc 2.35: distros from 2022 onwards
           windows='{"name":"Windows","os":"windows-2022","generator":"Visual Studio 17 2022","full":true}'
           macos='{"name":"macOS","os":"macos-latest","generator":"Ninja","full":true}'
-          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/tags/* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo "matrix={\"include\":[$linux,$windows,$macos]}" >> "$GITHUB_OUTPUT"
           else
             # work branch: Linux Standalone only
