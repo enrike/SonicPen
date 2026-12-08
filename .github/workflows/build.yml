@@ -1,23 +1,24 @@
 # SonicPen — builds Standalone + VST3 (AU on macOS, LV2 on Linux) on Linux, Windows and macOS (universal arm64 + x86_64),
-# runs the tests and pluginval, and packages. Pushing a v* tag creates a Release with the packages.
+# runs the tests and pluginval, and packages. It runs only when needed: a push to a work branch builds the
+# Linux Standalone only (no tests, VST3/LV2, pluginval or other platforms: the tests run in the session).
+# Pushes to main and pull requests build nothing. The full build (all formats, three platforms, tests,
+# pluginval) runs for a v* tag (the release) or when asked for explicitly ("Run workflow").
 # macOS signing and notarization: see docs/macos-signing.md (only done when the secrets exist).
 name: Build
 
 on:
   push:
-    branches: ['**']
+    branches-ignore: ['main']                      # merging to main does not build
     tags: ['v*']
     paths-ignore: ['docs/**', '**.md', 'web/**']   # docs-only pushes don't build (ignored for tags)
-  pull_request:
-    paths-ignore: ['docs/**', '**.md', 'web/**']
-  workflow_dispatch:
+  workflow_dispatch:                               # full build on request
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Work branches and pull requests build Linux only (what the owner tests); main, tags and manual runs build all three platforms.
+  # Work branches build the Linux Standalone only (what the owner tests); tags and manual runs build everything on all three platforms.
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -26,13 +27,14 @@ jobs:
       - id: m
         shell: bash
         run: |
-          linux='{"name":"Linux","os":"ubuntu-22.04","generator":"Ninja"}'   # glibc 2.35: distros from 2022 onwards
-          windows='{"name":"Windows","os":"windows-2022","generator":"Visual Studio 17 2022"}'
-          macos='{"name":"macOS","os":"macos-latest","generator":"Ninja"}'
-          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/tags/* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          linux='{"name":"Linux","os":"ubuntu-22.04","generator":"Ninja","full":true}'   # glibc 2.35: distros from 2022 onwards
+          windows='{"name":"Windows","os":"windows-2022","generator":"Visual Studio 17 2022","full":true}'
+          macos='{"name":"macOS","os":"macos-latest","generator":"Ninja","full":true}'
+          if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo "matrix={\"include\":[$linux,$windows,$macos]}" >> "$GITHUB_OUTPUT"
           else
-            echo "matrix={\"include\":[$linux]}" >> "$GITHUB_OUTPUT"
+            # work branch: Linux Standalone only
+            echo "matrix={\"include\":[{\"name\":\"Linux\",\"os\":\"ubuntu-22.04\",\"generator\":\"Ninja\",\"full\":false}]}" >> "$GITHUB_OUTPUT"
           fi
 
   build:
@@ -67,9 +69,15 @@ jobs:
           cmake "${args[@]}"
 
       - name: Build
-        run: cmake --build build --config Release --parallel 4
+        run: |
+          if [ "${{ matrix.full }}" = true ]; then
+            cmake --build build --config Release --parallel 4
+          else
+            cmake --build build --config Release --parallel 4 --target SonicPen_Standalone
+          fi
 
       - name: Tests
+        if: matrix.full
         shell: bash
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
@@ -79,7 +87,7 @@ jobs:
           fi
 
       - name: Check universal binary (macOS)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.full
         run: |
           lipo -info "$ARTEFACTS/Standalone/SonicPen.app/Contents/MacOS/SonicPen"
           lipo -info "$ARTEFACTS/VST3/SonicPen.vst3/Contents/MacOS/SonicPen"
@@ -88,6 +96,7 @@ jobs:
           lipo "$ARTEFACTS/AU/SonicPen.component/Contents/MacOS/SonicPen" -verify_arch arm64 x86_64
 
       - name: pluginval (VST3)
+        if: matrix.full
         shell: bash
         run: |
           case "$RUNNER_OS" in
@@ -103,7 +112,7 @@ jobs:
           "${run[@]}" --strictness-level 5 --timeout-ms 300000 --validate "$plugin"
 
       - name: Sign and notarize (macOS)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.full
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
@@ -120,7 +129,8 @@ jobs:
           VERSION="${GITHUB_REF_NAME//\//-}"          # branch or tag, / -> -
           PKG="SonicPen-${VERSION}-${{ matrix.name }}"   # e.g. SonicPen-v0.1.0-Linux, SonicPen-main-macOS
           mkdir -p "dist/$PKG"
-          for d in Standalone VST3 AU LV2; do
+          if [ "${{ matrix.full }}" = true ]; then dirs="Standalone VST3 AU LV2"; else dirs="Standalone"; fi
+          for d in $dirs; do
             if [ -d "$ARTEFACTS/$d" ]; then cp -R "$ARTEFACTS/$d" "dist/$PKG/"; fi
           done
           cp LICENSE README.md "dist/$PKG/"
