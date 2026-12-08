@@ -36,3 +36,9 @@ the [ixi JUCE guide](https://github.com/enrike/ixi-juce-guide).
 
 - Any note-on plays the score from the start; CC 120 (all sound off) stops at once and silences the voices,
   CC 123 (all notes off) stops with the normal fade. No pitch/velocity mapping yet.
+
+## CI
+
+- Work branches and pull requests build only the **Linux Standalone** (no tests, VST3, LV2, pluginval or
+  other platforms): the owner tests the Linux Standalone, and the tests already run in the session.
+  `main`, `v*` tags and manual runs build everything on all three platforms, as before.
