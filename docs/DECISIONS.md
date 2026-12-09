@@ -37,6 +37,14 @@ the [ixi JUCE guide](https://github.com/enrike/ixi-juce-guide).
 - Any note-on plays the score from the start; CC 120 (all sound off) stops at once and silences the voices,
   CC 123 (all notes off) stops with the normal fade. No pitch/velocity mapping yet.
 
+## Standalone
+
+- **JACK on Linux** (`JUCE_JACK=1`, as Lauki v0.3.0; all ixi apps): JUCE loads libjack at run time, so there is
+  no new dependency. The first time the Standalone starts (also over an audio setup saved by an older version),
+  if a JACK server answers (jackd or pipewire-jack) it switches to JACK and saves it, so SonicPen is one client in
+  qpwgraph / Helvum / Carla (`out_1`, `out_2`; no inputs). The flag `jackChecked` in the settings file makes this
+  happen only once: a device chosen later in Audio/MIDI Settings always wins. No server: ALSA as before.
+
 ## CI
 
 - Work branches build only the **Linux Standalone** (no tests, VST3, LV2, pluginval or other platforms):

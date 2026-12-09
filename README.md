@@ -45,6 +45,9 @@ SonicPen is an instrument: put it on a MIDI/instrument track and rescan plugins 
 
 - **Linux:** run `Standalone/SonicPen` (if it does not start after downloading from *Actions*, make it executable:
   `chmod +x Standalone/SonicPen`). Copy `VST3/SonicPen.vst3` to `~/.vst3/` and `LV2/SonicPen.lv2` to `~/.lv2/`.
+  The Standalone uses JACK (also PipeWire's JACK) when a JACK server is running the first time it starts, so
+  it shows up as its own client in qpwgraph / Helvum / Carla; otherwise ALSA. Change it in *Options → Audio/MIDI
+  Settings…*: that choice is kept.
 - **Windows:** run `Standalone/SonicPen.exe`. Copy `VST3/SonicPen.vst3` to `C:\Program Files\Common Files\VST3\`.
   The files are not signed: SmartScreen may warn the first time (*More info* → *Run anyway*).
 - **macOS** (Apple Silicon and Intel): drag `Standalone/SonicPen.app` to `/Applications`, copy
